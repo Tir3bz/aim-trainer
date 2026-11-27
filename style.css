@@ -1,0 +1,915 @@
+/* Taktisk HUD: mørke paneler, hvid tekst og cyan detaljer oven på den lyse træningsbane. */
+:root {
+  --accent: #3ee8ff;
+  --lys: #e8eef2;
+  --gul: #ffcc33;
+  --nat: #0e141b;
+
+  /* Sigtekornet: ændres fra Settings (spil.js sætter dem) */
+  --sf: #3ee8ff;   /* farve */
+  --sl: 6px;       /* længde på stregerne */
+  --st: 2px;       /* tykkelse */
+  --sg: 4px;       /* afstand fra midten */
+  --spred: 0px;    /* ekstra afstand når man løber (spredning) */
+  --prikvis: none; /* prik i midten: block eller none */
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--nat);
+  color: var(--lys);
+  font-family: Bahnschrift, "Segoe UI", system-ui, sans-serif;
+}
+
+#verden, #verden canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+}
+
+/* Mørke kanter rundt om skærmen: trækker blikket ind mod midten og giver stemning */
+#verden::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.42) 100%);
+}
+
+/* ---------- Skærmene (start, pause, slut, settings) ligger oven på 3D-verdenen ---------- */
+.skaerm {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  text-align: center;
+  overflow-y: auto;
+  background: rgba(14, 20, 27, 0.8);
+  background-image: repeating-linear-gradient(0deg, rgba(62, 232, 255, 0.05) 0 1px, transparent 1px 4px);
+}
+
+.skaerm[hidden] { display: none; }
+
+h1, h2 {
+  margin: 0 0 6px;
+  color: var(--accent);
+  text-shadow: 0 0 12px rgba(62, 232, 255, 0.7);
+  letter-spacing: 4px;
+}
+
+h1 { font-size: 2.6rem; }
+h2 { font-size: 2rem; }
+
+h3 {
+  margin: 18px 0 4px;
+  color: var(--accent);
+  letter-spacing: 3px;
+  font-size: 1rem;
+}
+
+p { margin: 4px 0; max-width: 36em; }
+
+.tip { margin-top: 14px; color: var(--gul); font-size: 0.9rem; }
+
+.knapper {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.knap {
+  padding: 16px 52px;
+  font: inherit;
+  font-size: 1.3rem;
+  font-weight: bold;
+  letter-spacing: 4px;
+  color: var(--nat);
+  background: var(--accent);
+  border: 0;
+  border-radius: 2px;
+  box-shadow: 0 0 22px rgba(62, 232, 255, 0.6);
+  cursor: pointer;
+}
+
+/* De mindre knapper (Settings, End round) */
+.knap-lille {
+  padding: 12px 26px;
+  font-size: 1rem;
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--accent);
+  box-shadow: none;
+}
+
+.knap:focus-visible { outline: 2px solid var(--gul); outline-offset: 4px; }
+
+#indstillinger > .knap { margin-top: 18px; }
+
+/* Listen over taster */
+.taster {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.9em;
+  margin-right: 4px;
+  padding: 2px 6px;
+  text-align: center;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--accent);
+  border: 1px solid rgba(62, 232, 255, 0.6);
+  border-radius: 3px;
+}
+
+.kun-pc { margin-top: 14px; font-size: 0.85rem; opacity: 0.6; }
+
+/* Resultatet efter en runde */
+.resultat { border-collapse: collapse; font-size: 1.15rem; margin-top: 8px; }
+.resultat td { padding: 6px 18px; border-bottom: 1px solid rgba(62, 232, 255, 0.25); }
+.resultat td:first-child { text-align: left; }
+.resultat td:last-child { text-align: right; color: var(--gul); font-weight: bold; }
+
+/* ---------- HUD ---------- */
+.hud[hidden] { display: none; }
+
+.hud-top {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+  padding: 10px 26px;
+  font-size: 1.05rem;
+  color: var(--accent);
+  letter-spacing: 2px;
+  white-space: nowrap;
+  border-bottom: 2px solid var(--accent);
+  border-radius: 0 0 6px 6px;
+  background: rgba(14, 20, 27, 0.72);
+  pointer-events: none;
+}
+
+.hud-top b { color: var(--gul); }
+
+/* Ammo nede i højre hjørne */
+.ammo {
+  position: fixed;
+  right: 28px;
+  bottom: 22px;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 0 8px;
+  padding: 6px 18px 8px;
+  color: var(--accent);
+  border-right: 3px solid var(--accent);
+  border-radius: 6px 0 0 6px;
+  background: rgba(14, 20, 27, 0.72);
+  pointer-events: none;
+}
+.ammo b { font-size: 2.6rem; color: #fff; text-shadow: 0 0 10px rgba(62, 232, 255, 0.6); }
+.ammo span { font-size: 1.1rem; opacity: 0.7; }
+.ammo small { grid-column: 1 / -1; color: var(--gul); letter-spacing: 2px; text-align: right; }
+.ammo small[hidden] { display: none; }
+.ammo.tom b { color: #ff5050; }
+
+/* ---------- Sigtekornet ---------- */
+/* Et punkt på 0 x 0 i midten. Stregerne placeres ud fra det. */
+.sigte {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+#sigte { position: fixed; z-index: 5; }
+
+.streg, .sigte .prik {
+  position: absolute;
+  background: var(--sf);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55); /* en tynd sort kant, så man kan se det overalt */
+}
+.op, .ned { width: var(--st); height: var(--sl); left: calc(var(--st) / -2); }
+.op { bottom: calc(var(--sg) + var(--spred)); }
+.ned { top: calc(var(--sg) + var(--spred)); }
+.venstre, .hoejre { height: var(--st); width: var(--sl); top: calc(var(--st) / -2); }
+.venstre { right: calc(var(--sg) + var(--spred)); }
+.hoejre { left: calc(var(--sg) + var(--spred)); }
+.sigte .prik {
+  display: var(--prikvis);
+  width: var(--st);
+  height: var(--st);
+  left: calc(var(--st) / -2);
+  top: calc(var(--st) / -2);
+}
+
+/* Hitmarker: et lille X, der blinker når man rammer. Gult ved headshot. */
+.traefmarker {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 6;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+  --hm: #fff;
+}
+.traefmarker::before,
+.traefmarker::after {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: -1px;
+  width: 28px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--hm) 0 32%, transparent 32% 68%, var(--hm) 68%);
+}
+.traefmarker::before { transform: rotate(45deg); }
+.traefmarker::after { transform: rotate(-45deg); }
+.traefmarker.vis { animation: hitmarker 0.22s ease-out; }
+.traefmarker.hoved { --hm: var(--gul); }
+
+@keyframes hitmarker {
+  0% { opacity: 1; transform: scale(1.25); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+/* "HEADSHOT" og "KILL" under sigtekornet */
+.besked {
+  position: fixed;
+  left: 50%;
+  top: calc(50% + 46px);
+  z-index: 6;
+  transform: translateX(-50%);
+  font-weight: bold;
+  letter-spacing: 4px;
+  color: var(--gul);
+  text-shadow: 0 0 10px rgba(255, 204, 51, 0.8);
+  opacity: 0;
+  pointer-events: none;
+}
+.besked.vis { animation: besked 0.7s ease-out; }
+
+@keyframes besked {
+  0% { opacity: 1; transform: translateX(-50%) scale(1.3); }
+  25% { transform: translateX(-50%) scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ---------- Settings ---------- */
+.indst {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 32px;
+  text-align: left;
+}
+
+.indst-kolonne { width: min(340px, 90vw); }
+
+.indst label {
+  display: block;
+  margin-top: 12px;
+  letter-spacing: 1px;
+}
+.indst output { float: right; color: var(--gul); }
+.indst input[type="range"] { display: block; width: 100%; margin-top: 6px; accent-color: var(--accent); }
+.indst .flueben { display: flex; align-items: center; gap: 10px; }
+.indst input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+
+.farver { display: flex; gap: 10px; margin-top: 6px; }
+.farver button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: var(--f);
+  border: 2px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.farver button.valgt { border-color: #fff; box-shadow: 0 0 0 2px var(--nat), 0 0 10px var(--f); }
+
+/* Forhåndsvisning af sigtekornet på en "væg" */
+.forhaand {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  margin-top: 12px;
+  border: 1px solid rgba(62, 232, 255, 0.4);
+  background:
+    linear-gradient(rgba(62, 232, 255, 0.1) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, rgba(62, 232, 255, 0.1) 1px, transparent 1px) 0 0 / 22px 22px,
+    #7d8b96;
+}
+
+/* Besked hvis musen ikke kunne fanges. Ligger øverst, så den ses på alle skærme. */
+.mus-fejl {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 20;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 18px;
+  color: var(--nat);
+  font-weight: bold;
+  background: var(--gul);
+  border-radius: 4px;
+}
+.mus-fejl[hidden] { display: none; }
+
+/* ---------- Opgraderingen: nedtælling, streak, karakter og rekord ---------- */
+
+/* 3-2-1-GO midt på skærmen */
+.nedtaelling {
+  position: fixed;
+  left: 50%;
+  top: 38%;
+  z-index: 7;
+  transform: translate(-50%, -50%);
+  font-size: 7rem;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 0 30px rgba(255, 122, 26, 0.9), 0 4px 0 rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  pointer-events: none;
+}
+.nedtaelling.vis { animation: nedtael 0.9s ease-out forwards; }
+@keyframes nedtael {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(1.8); }
+  20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+}
+
+/* "5 IN A ROW" under sigtekornet, når man rammer flere i træk */
+.streak {
+  position: fixed;
+  left: 50%;
+  top: calc(50% + 40px);
+  z-index: 6;
+  transform: translateX(-50%);
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--gul);
+  text-shadow: 0 0 12px rgba(255, 204, 51, 0.7), 0 2px 0 rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.streak.vis { opacity: 1; }
+.streak.puls { animation: streak-puls 0.25s ease-out; }
+@keyframes streak-puls {
+  0% { transform: translateX(-50%) scale(1.35); }
+  100% { transform: translateX(-50%) scale(1); }
+}
+
+/* Rekorden på startskærmen */
+.rekord-linje { margin: -2px 0 6px; color: var(--gul); letter-spacing: 1px; }
+
+/* Karakteren på resultatskærmen: stort bogstav i en farve efter hvor godt det gik */
+.karakter {
+  width: 120px;
+  height: 120px;
+  margin: 6px 0 2px;
+  display: grid;
+  place-items: center;
+  font-size: 4.6rem;
+  font-weight: 700;
+  color: var(--nat);
+  border-radius: 14px;
+  background: var(--accent);
+  box-shadow: 0 0 34px rgba(62, 232, 255, 0.55);
+  animation: karakter-ind 0.5s cubic-bezier(.2, 1.6, .4, 1);
+}
+.karakter[data-k="S"] { background: #ffcc33; box-shadow: 0 0 40px rgba(255, 204, 51, 0.8); }
+.karakter[data-k="A"] { background: #ff7a1a; box-shadow: 0 0 34px rgba(255, 122, 26, 0.7); }
+.karakter[data-k="C"], .karakter[data-k="D"] { background: #8a96a3; box-shadow: none; }
+@keyframes karakter-ind {
+  0% { transform: scale(0.3) rotate(-12deg); opacity: 0; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+.ny-rekord {
+  margin: 4px 0;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--gul);
+  animation: streak-puls 0.6s ease-out 3;
+}
+.ny-rekord[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .karakter, .ny-rekord, .streak.puls { animation: none; }
+}
+
+/* ---------- Portalen ---------- */
+/* Hjælpetekst øverst, når portalen er åben */
+.portal-tekst {
+  position: fixed;
+  left: 50%;
+  top: 24px;
+  z-index: 6;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #fff;
+  background: rgba(122, 44, 255, 0.75);
+  border-radius: 6px;
+  box-shadow: 0 0 24px rgba(176, 91, 255, 0.7);
+  pointer-events: none;
+  animation: streak-puls 1.2s ease-in-out infinite alternate;
+}
+.portal-tekst[hidden] { display: none; }
+
+/* Blinket når man går igennem: hvidt, så lilla, så væk */
+.portal-blink {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(circle, #ffffff 0%, #c77dff 45%, #2a0a55 100%);
+}
+.portal-blink.vis { animation: portal-blink 1.1s ease-out; }
+@keyframes portal-blink {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-tekst { animation: none; }
+}
+
+/* ---------- Startmenuen: tre modes ---------- */
+.undertitel { margin: -4px 0 10px; color: #9aa4ae; letter-spacing: 3px; }
+
+.modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 230px));
+  gap: 18px;
+  margin: 8px 0 18px;
+}
+@media (max-width: 820px) { .modes { grid-template-columns: minmax(0, 340px); } }
+
+.mode {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px 20px 18px;
+  text-align: left;
+  font: inherit;
+  color: var(--lys);
+  background: rgba(14, 20, 27, 0.85);
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  border-top: 5px solid var(--mf);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.mode:hover, .mode:focus-visible {
+  transform: translateY(-4px);
+  border-color: var(--mf);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), 0 0 24px color-mix(in srgb, var(--mf) 45%, transparent);
+  outline: none;
+}
+.mode-navn { font-size: 1.7rem; font-weight: 700; letter-spacing: 2px; color: var(--mf); }
+.mode-tekst { font-size: 0.95rem; line-height: 1.45; min-height: 4.3em; }
+.mode-rekord { font-size: 0.85rem; color: #9aa4ae; }
+.mode-rekord b { color: var(--gul); }
+
+#start .taster {
+  grid-template-columns: repeat(3, auto);
+  gap: 8px 26px;
+  font-size: 0.9rem;
+}
+@media (max-width: 820px) { #start .taster { grid-template-columns: repeat(2, auto); } }
+
+/* ---------- HUD for de forskellige modes ---------- */
+/* Våbenbaren og livet vises kun i de modes, der bruger dem */
+.vaaben-bar, .liv-boks, .parkour-boks { display: none; }
+body[data-tilstand="zombie"] .vaaben-bar,
+body[data-tilstand="fri"] .vaaben-bar,
+body[data-tilstand="parkour"] .vaaben-bar { display: flex; }
+body[data-tilstand="parkour"] .parkour-boks { display: grid; }
+body[data-tilstand="zombie"] .liv-boks { display: grid; }
+
+.vaaben-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 84px; /* over HP-boksen og ammo, så de ikke støder sammen */
+  z-index: 5;
+  transform: translateX(-50%);
+  gap: 6px;
+  pointer-events: none;
+}
+.vaaben-bar span {
+  padding: 6px 9px;
+  font-size: 0.78rem;
+  letter-spacing: 1px;
+  color: rgba(232, 238, 242, 0.7);
+  background: rgba(14, 20, 27, 0.6);
+  border-radius: 4px;
+  border-bottom: 2px solid transparent;
+}
+.vaaben-bar span.valgt {
+  color: #fff;
+  background: rgba(14, 20, 27, 0.85);
+  border-bottom-color: var(--accent);
+}
+.vaaben-bar kbd { font-size: 0.75rem; min-width: 1.5em; padding: 0 4px; }
+
+.liv-boks {
+  position: fixed;
+  left: 28px;
+  bottom: 22px;
+  z-index: 5;
+  grid-template-columns: 170px auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 16px;
+  background: rgba(14, 20, 27, 0.72);
+  border-left: 3px solid #ff2a2a;
+  border-radius: 0 6px 6px 0;
+  pointer-events: none;
+}
+.liv-bar { height: 12px; background: rgba(255, 255, 255, 0.12); border-radius: 6px; overflow: hidden; }
+.liv-fyld { height: 100%; width: 100%; background: linear-gradient(90deg, #ff4a4a, #ffcc33); transition: width 0.2s; }
+.liv-boks.lav .liv-fyld { background: #ff3030; animation: streak-puls 0.6s infinite alternate; }
+.liv-tal { color: #fff; }
+.zombie-info { grid-column: 1 / -1; color: #ff6a6a; letter-spacing: 2px; font-weight: 700; }
+
+/* Snipersigtet: sort rundt om et rundt hul med et tyndt kors */
+.kikkert {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: none;
+  pointer-events: none;
+  background:
+    linear-gradient(#000, #000) center / 1px 100% no-repeat,
+    linear-gradient(#000, #000) center / 100% 1px no-repeat,
+    radial-gradient(circle at center, transparent 0 38vh, rgba(0, 0, 0, 0.6) 38.3vh, #000 39vh);
+}
+body.zoomet .kikkert { display: block; }
+body.zoomet #sigte { display: none; }
+
+/* Rød kant, når en zombie slår */
+.skade-blink {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(circle, transparent 45%, rgba(200, 0, 0, 0.6) 100%);
+}
+.skade-blink.vis { animation: skade 0.5s ease-out; }
+@keyframes skade { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------- Detaljer: kill feed og skadetal ---------- */
+.kill-feed {
+  position: fixed;
+  top: 18px;
+  right: 22px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+.kill {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+  color: #e8eef2;
+  background: rgba(14, 20, 27, 0.72);
+  border-right: 3px solid #ff2a2a;
+  border-radius: 4px 0 0 4px;
+  animation: kill-ind 0.25s ease-out;
+  transition: opacity 0.6s, transform 0.6s;
+}
+.kill b { color: var(--accent); }
+.kill span { color: #ff6a6a; }
+.kill i { font-style: normal; color: var(--gul); margin-left: 6px; }
+.kill.hoved { border-right-color: var(--gul); }
+.kill.vaek { opacity: 0; transform: translateX(20px); }
+@keyframes kill-ind { 0% { opacity: 0; transform: translateX(30px); } 100% { opacity: 1; transform: none; } }
+
+/* Tallene ligger i et lag over hele skærmen og flyttes af spillet */
+.skade-tal-lag { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+.skade-tal {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), 0 0 8px rgba(0, 0, 0, 0.5);
+  will-change: transform;
+}
+.skade-tal.hoved { color: var(--gul); font-size: 1.5rem; }
+
+/* Parkour: tiden og checkpoints nede til venstre */
+.parkour-boks {
+  position: fixed;
+  left: 28px;
+  bottom: 22px;
+  z-index: 5;
+  gap: 2px;
+  padding: 10px 18px;
+  background: rgba(14, 20, 27, 0.72);
+  border-left: 3px solid #39ff88;
+  border-radius: 0 6px 6px 0;
+  pointer-events: none;
+}
+.parkour-boks b { font-size: 2rem; color: #fff; font-variant-numeric: tabular-nums; }
+.parkour-boks span { color: #39ff88; letter-spacing: 2px; font-weight: 700; font-size: 0.85rem; }
+
+/* ---------- Level-menuen (M) ---------- */
+.level-kort-liste {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(130px, 170px));
+  gap: 12px;
+  margin: 12px 0 6px;
+}
+@media (max-width: 760px) { .level-kort-liste { grid-template-columns: repeat(2, minmax(130px, 170px)); } }
+.level-kort {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 14px 12px;
+  border: 2px solid color-mix(in srgb, var(--lf) 45%, transparent);
+  border-top: 6px solid var(--lf);
+  border-radius: 6px;
+  background: rgba(10, 14, 20, 0.85);
+  color: #e8eef4;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
+.level-kort b { font-size: 2.4rem; line-height: 1; color: var(--lf); }
+.level-kort .level-navn { font-weight: 700; letter-spacing: 1px; }
+.level-kort .level-vaaben { font-size: 0.85rem; color: #9aa4ae; }
+.level-kort:hover, .level-kort:focus-visible { transform: translateY(-3px); border-color: var(--lf); box-shadow: 0 0 18px color-mix(in srgb, var(--lf) 45%, transparent); outline: none; }
+.level-kort.valgt { border-color: var(--lf); box-shadow: inset 0 0 0 1px var(--lf); }
+.level-kort.valgt .level-vaaben::after { content: "  · now"; color: var(--lf); }
+.level-tip { color: #9aa4ae; font-size: 0.85rem; }
+@media (prefers-reduced-motion: reduce) { .level-kort { transition: none; } }
+
+/* ---------- Lille prik nede i hjørnet af startskærmen ---------- */
+.hemmelig-prik {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(154, 164, 174, 0.45);
+  cursor: pointer;
+}
+.hemmelig-prik:hover { background: rgba(62, 232, 255, 0.8); }
+.hemmelig-prik:focus-visible { outline: 1px solid rgba(154, 164, 174, 0.5); outline-offset: 3px; }
+.hemmelig-boks {
+  position: absolute;
+  left: 14px;
+  bottom: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(62, 232, 255, 0.3);
+  border-radius: 6px;
+  background: rgba(10, 14, 20, 0.95);
+}
+.hemmelig-boks[hidden] { display: none; }
+.hemmelig-boks input {
+  width: 4.2em;
+  padding: 4px 6px;
+  border: 1px solid #2c3138;
+  border-radius: 4px;
+  background: #111418;
+  color: #e8eef4;
+  font: 700 1.1rem Bahnschrift, "Segoe UI", sans-serif;
+  letter-spacing: 6px;
+  text-align: center;
+}
+.hemmelig-boks span { font-weight: 700; font-size: 0.85rem; letter-spacing: 2px; }
+.hemmelig-boks span.fra { color: #ff5a5a; }
+.hemmelig-boks span.til { color: #39ff88; }
+.hemmelig-boks.forkert { animation: ryst 0.3s; }
+@keyframes ryst { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .hemmelig-boks.forkert { animation: none; } }
+
+/* ---------- Menuen (M): panel, overskrifter og mode-kort ---------- */
+.menu-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 22px 28px 16px;
+  border: 1px solid rgba(62, 232, 255, 0.25);
+  border-radius: 10px;
+  background: rgba(8, 12, 17, 0.7);
+}
+.menu-panel h3 { align-self: flex-start; margin: 14px 0 0; font-size: 0.95rem; }
+.menu-nu { margin: 0; color: #9aa4ae; }
+.menu-nu b { color: #e8eef4; }
+.mode-liste { grid-template-columns: repeat(3, minmax(130px, 1fr)); width: 100%; }
+@media (max-width: 760px) { .mode-liste { grid-template-columns: repeat(2, minmax(130px, 170px)); } }
+.level-kort.valgt .level-vaaben::after { content: none; }
+.level-kort.valgt::after { content: "now"; position: absolute; top: 8px; right: 10px; font-size: 0.75rem; font-weight: 700; color: var(--lf); }
+.level-kort { position: relative; }
+/* Prikken i menuen sidder i panelets hjørne */
+.menu-panel .hemmelig-prik { left: auto; right: 10px; bottom: 10px; width: 9px; height: 9px; background: rgba(154, 164, 174, 0.3); }
+.menu-panel .hemmelig-boks { left: auto; right: 10px; bottom: 28px; }
+
+/* =====================================================================
+   Pænere menuer: glas-baggrund, overgange, hover-effekter og skydere
+   ===================================================================== */
+
+/* Med den nye grafik ligger vignetten i selve billedet, så CSS-vignetten slås fra */
+.grafik-hoej #verden::after { display: none; }
+
+/* Menuerne: sløret glas over spillet, med et svagt farveskær fra oven og fra neden */
+.skaerm {
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(62, 232, 255, 0.16), transparent 60%),
+    radial-gradient(ellipse at 50% 120%, rgba(255, 122, 26, 0.10), transparent 55%),
+    rgba(8, 12, 18, 0.72);
+  backdrop-filter: blur(10px) saturate(1.3);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+}
+/* Fine scanlinjer, der langsomt glider ned over menuen */
+.skaerm::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(62, 232, 255, 0.035) 0 1px, transparent 1px 4px);
+  animation: scanlinjer 8s linear infinite;
+}
+@keyframes scanlinjer { to { background-position: 0 64px; } }
+
+/* Når en menu kommer frem, toner den ind, og indholdet glider op ét element ad gangen */
+.skaerm:not([hidden]) { animation: skaerm-ind 0.35s ease-out both; }
+.skaerm:not([hidden]) > * { animation: del-ind 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.skaerm:not([hidden]) > *:nth-child(2) { animation-delay: 0.05s; }
+.skaerm:not([hidden]) > *:nth-child(3) { animation-delay: 0.1s; }
+.skaerm:not([hidden]) > *:nth-child(4) { animation-delay: 0.15s; }
+.skaerm:not([hidden]) > *:nth-child(5) { animation-delay: 0.2s; }
+.skaerm:not([hidden]) > *:nth-child(n+6) { animation-delay: 0.25s; }
+@keyframes skaerm-ind { from { opacity: 0; } to { opacity: 1; } }
+@keyframes del-ind { from { opacity: 0; transform: translateY(16px) scale(0.98); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* Modekortene kommer ind ét ad gangen */
+.skaerm:not([hidden]) .mode { animation: del-ind 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.skaerm:not([hidden]) .mode:nth-child(1) { animation-delay: 0.12s; }
+.skaerm:not([hidden]) .mode:nth-child(2) { animation-delay: 0.19s; }
+.skaerm:not([hidden]) .mode:nth-child(3) { animation-delay: 0.26s; }
+.skaerm:not([hidden]) .mode:nth-child(4) { animation-delay: 0.33s; }
+
+/* Titlen: et lysskær glider hen over den */
+h1 {
+  background: linear-gradient(100deg, var(--accent) 0%, var(--accent) 40%, #ffffff 50%, var(--accent) 60%, var(--accent) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 14px rgba(62, 232, 255, 0.55));
+  animation: titel-glans 5s ease-in-out infinite;
+  text-shadow: none;
+}
+@keyframes titel-glans { 0%, 60% { background-position: 100% 0; } 100% { background-position: -50% 0; } }
+
+/* Knapperne: løfter sig, gløder, og et lysskær glider hen over dem */
+.knap {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s, background-color 0.18s, color 0.18s;
+}
+.knap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.5s ease;
+  pointer-events: none;
+}
+.knap:hover::after, .knap:focus-visible::after { transform: translateX(120%); }
+.knap:hover { transform: translateY(-2px); box-shadow: 0 0 32px rgba(62, 232, 255, 0.85), 0 8px 20px rgba(0, 0, 0, 0.35); }
+.knap:active { transform: translateY(1px) scale(0.97); transition-duration: 0.06s; }
+.knap-lille:hover { background: rgba(62, 232, 255, 0.12); box-shadow: 0 0 18px rgba(62, 232, 255, 0.45); }
+
+/* Modekortene: glans og en lysende kant på hover */
+.mode { position: relative; overflow: hidden; transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s, box-shadow 0.22s, background-color 0.2s; }
+/* .mode::after bruges af ui.css (en lyskegle der følger musen) */
+.mode:hover, .mode:focus-visible { transform: translateY(-6px) scale(1.015); background: rgba(18, 26, 35, 0.92); }
+.mode:active { transform: translateY(-2px) scale(0.99); transition-duration: 0.06s; }
+.mode-navn { transition: text-shadow 0.2s; }
+.mode:hover .mode-navn { text-shadow: 0 0 16px var(--mf); }
+
+.level-kort { transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s, box-shadow 0.2s; }
+.level-kort:active { transform: scale(0.97); }
+
+/* Tasterne på startskærmen */
+kbd { transition: transform 0.15s, box-shadow 0.15s; }
+.taster li:hover kbd { transform: translateY(-2px); box-shadow: 0 0 10px rgba(62, 232, 255, 0.5); }
+
+/* Skyderne i Settings: en lysende knop og et farvet spor */
+.indst input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 22px;
+  background: transparent;
+  cursor: pointer;
+}
+.indst input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent) var(--fyld, 50%), rgba(255, 255, 255, 0.14) var(--fyld, 50%));
+}
+.indst input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.14); }
+.indst input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+.indst input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 3px var(--accent), 0 0 14px var(--accent);
+  transition: transform 0.15s;
+}
+.indst input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--accent), 0 0 14px var(--accent); }
+.indst input[type="range"]:hover::-webkit-slider-thumb, .indst input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.25); }
+
+/* Grafik-valget i Settings: to knapper ved siden af hinanden */
+.valg-raekke { display: flex; gap: 8px; margin-top: 6px; }
+.valg-raekke button {
+  flex: 1;
+  padding: 8px 0;
+  font: inherit;
+  font-size: 0.9rem;
+  letter-spacing: 2px;
+  color: var(--lys);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.valg-raekke button:hover { border-color: var(--accent); }
+.valg-raekke button.valgt { color: var(--nat); background: var(--accent); border-color: var(--accent); box-shadow: 0 0 14px rgba(62, 232, 255, 0.5); font-weight: 700; }
+
+/* HUD'en glider ind, når runden starter */
+.hud:not([hidden]) .ammo, .hud:not([hidden]) .parkour-boks, .hud:not([hidden]) .liv-boks { animation: hud-ind 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes hud-ind { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+
+/* Partikler bag menuerne (tegnes af menueffekter.js) */
+#menuPartikler { position: fixed; inset: 0; z-index: 10; pointer-events: none; opacity: 0; transition: opacity 0.4s; }
+#menuPartikler.vis { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .skaerm:not([hidden]), .skaerm:not([hidden]) > *, .skaerm:not([hidden]) .mode, h1, .skaerm::before { animation: none !important; }
+  .knap::after { display: none; }
+}
+
+/* Er menuen højere end vinduet, starter den fra toppen i stedet for at blive skåret af */
+.skaerm { justify-content: safe center; }
+
+/* Når man sigter med M4 i story mode, er rødpunktsigtet sigtekornet */
+body.m4sigte #sigte { opacity: 0; transition: opacity 0.1s; }

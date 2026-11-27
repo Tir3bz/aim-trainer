@@ -1,0 +1,630 @@
+/* ==========================================================================
+   UI-polish: et fælles designsprog oven på style.css.
+   Ligger i sin egen fil, så resten af spillet kan ændres uden at det støder sammen.
+   Samme farver overalt, bløde hjørner, glas-paneler, tydelig hover/klik og små overgange.
+   ========================================================================== */
+:root {
+  --ui-bg: rgba(10, 15, 22, 0.72);
+  --ui-bg-staerk: rgba(10, 15, 22, 0.9);
+  --ui-kant: rgba(255, 255, 255, 0.09);
+  --ui-kant-lys: rgba(62, 232, 255, 0.35);
+  --ui-daempet: #8d99a6;
+  --ui-r: 14px;
+  --ui-r-lille: 9px;
+  --ui-skygge: 0 18px 50px rgba(0, 0, 0, 0.45), 0 2px 0 rgba(255, 255, 255, 0.03) inset;
+  --ui-ease: cubic-bezier(.2, .8, .2, 1);
+  --ui-fjeder: cubic-bezier(.3, 1.5, .5, 1);
+}
+
+/* ---------- Skærmene: levende baggrund og bløde overgange ---------- */
+.skaerm {
+  gap: 10px;
+  background:
+    radial-gradient(1200px 600px at 50% -10%, rgba(62, 232, 255, 0.10), transparent 60%),
+    radial-gradient(900px 500px at 110% 110%, rgba(255, 122, 26, 0.08), transparent 60%),
+    rgba(8, 12, 18, 0.62);
+  backdrop-filter: blur(6px) saturate(1.1);
+  -webkit-backdrop-filter: blur(6px) saturate(1.1);
+  animation: ui-skaerm-ind 0.35s var(--ui-ease);
+}
+/* Fine scanlines + korn, meget svagt */
+.skaerm::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px);
+}
+.skaerm > * { animation: ui-op 0.45s var(--ui-ease) both; }
+.skaerm > *:nth-child(2) { animation-delay: 0.04s; }
+.skaerm > *:nth-child(3) { animation-delay: 0.08s; }
+.skaerm > *:nth-child(4) { animation-delay: 0.12s; }
+.skaerm > *:nth-child(5) { animation-delay: 0.16s; }
+.skaerm > *:nth-child(n+6) { animation-delay: 0.2s; }
+
+@keyframes ui-skaerm-ind { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ui-op { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+
+/* ---------- Typografi ---------- */
+h1, .skaerm > h1 {
+  font-size: clamp(2.4rem, 5vw, 3.6rem);
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  background: linear-gradient(100deg, #ffffff 0%, #bdf6ff 35%, var(--accent) 50%, #bdf6ff 65%, #ffffff 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0 18px rgba(62, 232, 255, 0.35));
+  animation: ui-op 0.45s var(--ui-ease) both, ui-glans 7s ease-in-out 0.6s infinite;
+}
+@keyframes ui-glans { 0%, 60% { background-position: 100% 0; } 100% { background-position: -150% 0; } }
+
+h2 {
+  font-size: clamp(1.7rem, 3.4vw, 2.3rem);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 0 22px rgba(62, 232, 255, 0.45);
+}
+h3 {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ui-daempet);
+}
+.undertitel {
+  margin: -6px 0 12px;
+  font-size: 0.85rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--ui-daempet);
+}
+.undertitel::before, .undertitel::after {
+  content: "";
+  display: inline-block;
+  width: 34px;
+  height: 1px;
+  margin: 0 12px;
+  vertical-align: middle;
+  background: linear-gradient(90deg, transparent, var(--ui-kant-lys));
+}
+.undertitel::after { background: linear-gradient(90deg, var(--ui-kant-lys), transparent); }
+
+/* ---------- Knapper ---------- */
+.knap {
+  position: relative;
+  overflow: hidden;
+  padding: 15px 46px;
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #05222a;
+  background: linear-gradient(180deg, #8ff4ff 0%, var(--accent) 45%, #18b9d6 100%);
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 8px 26px rgba(62, 232, 255, 0.35), 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 -3px 0 rgba(0, 0, 0, 0.18) inset;
+  transition: transform 0.18s var(--ui-ease), box-shadow 0.18s, filter 0.18s;
+}
+/* Lysglimt der glider hen over knappen ved hover */
+.knap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.6s var(--ui-ease);
+  pointer-events: none;
+}
+.knap:hover { transform: translateY(-2px); filter: brightness(1.06); box-shadow: 0 12px 34px rgba(62, 232, 255, 0.5), 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 -3px 0 rgba(0, 0, 0, 0.18) inset; }
+.knap:hover::after { transform: translateX(120%); }
+.knap:active { transform: translateY(1px) scale(0.98); transition-duration: 0.06s; }
+.knap:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+.knap-lille {
+  padding: 11px 24px;
+  font-size: 0.85rem;
+  letter-spacing: 0.16em;
+  color: var(--lys);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--ui-kant);
+  border-radius: 10px;
+  box-shadow: none;
+  backdrop-filter: blur(4px);
+}
+.knap-lille::after { background: linear-gradient(110deg, transparent 30%, rgba(62, 232, 255, 0.18) 50%, transparent 70%); }
+.knap-lille:hover {
+  color: #fff;
+  border-color: var(--ui-kant-lys);
+  background: rgba(62, 232, 255, 0.08);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(62, 232, 255, 0.15);
+}
+#stopKnap:hover, #menuSlutKnap:hover { border-color: rgba(255, 90, 90, 0.5); background: rgba(255, 90, 90, 0.1); }
+
+/* Ikonerne i knapperne (indsat af ui.js) */
+.ui-ikon { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em; }
+.knap .ui-ikon { margin-right: 0.55em; }
+
+/* Ripple når man klikker (ui.js) */
+.ui-boelge {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+  pointer-events: none;
+  animation: ui-boelge 0.55s ease-out forwards;
+}
+@keyframes ui-boelge { to { transform: scale(40); opacity: 0; } }
+
+/* ---------- Mode-kortene på startskærmen ---------- */
+.modes { gap: 16px; margin: 10px 0 22px; grid-template-columns: repeat(auto-fit, minmax(200px, 236px)); justify-content: center; width: min(1100px, 100%); }
+
+.mode {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  gap: 10px;
+  padding: 22px 20px 18px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.01)), var(--ui-bg);
+  border: 1px solid var(--ui-kant);
+  border-top: 1px solid var(--ui-kant);
+  border-radius: var(--ui-r);
+  box-shadow: var(--ui-skygge);
+  backdrop-filter: blur(8px);
+  transition: transform 0.25s var(--ui-ease), border-color 0.25s, box-shadow 0.25s;
+}
+/* Farvet streg i toppen, der vokser ved hover */
+.mode::before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 0;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--mf);
+  box-shadow: 0 0 16px var(--mf);
+  transition: left 0.3s var(--ui-ease), right 0.3s var(--ui-ease);
+}
+/* Lyskegle der følger musen (ui.js sætter --mx og --my) */
+.mode::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--mf) 22%, transparent), transparent 70%);
+  transition: opacity 0.3s;
+}
+.mode:hover, .mode:focus-visible {
+  transform: translateY(-6px);
+  border-color: color-mix(in srgb, var(--mf) 55%, transparent);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.5), 0 0 30px color-mix(in srgb, var(--mf) 28%, transparent);
+}
+.mode:hover::before, .mode:focus-visible::before { left: 0; right: 0; }
+.mode:hover::after, .mode:focus-visible::after { opacity: 1; transform: none; } /* style.css har en glans-sweep på ::after; her er den en lyskegle */
+.mode:hover, .mode:focus-visible { background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015)), var(--ui-bg-staerk); }
+.mode:active { transform: translateY(-2px) scale(0.985); transition-duration: 0.08s; }
+
+.mode-ikon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  color: var(--mf);
+  background: color-mix(in srgb, var(--mf) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mf) 30%, transparent);
+  transition: transform 0.35s var(--ui-fjeder), box-shadow 0.3s;
+}
+.mode-ikon svg { width: 26px; height: 26px; }
+.mode:hover .mode-ikon { transform: rotate(-8deg) scale(1.1); box-shadow: 0 0 20px color-mix(in srgb, var(--mf) 45%, transparent); }
+
+.mode-navn { font-size: 1.45rem; font-weight: 800; letter-spacing: 0.06em; color: #fff; }
+.mode-tekst { font-size: 0.88rem; line-height: 1.5; color: #b9c3cc; min-height: 5.6em; }
+.mode-rekord {
+  margin-top: auto;
+  padding-top: 10px;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: var(--ui-daempet);
+  border-top: 1px solid var(--ui-kant);
+}
+.mode-rekord b { color: var(--mf); font-size: 0.95rem; }
+
+/* ---------- Tasterne ---------- */
+#start .taster {
+  gap: 10px 26px;
+  padding: 16px 22px;
+  font-size: 0.82rem;
+  color: #b9c3cc;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--ui-kant);
+  border-radius: var(--ui-r);
+}
+kbd {
+  min-width: 2em;
+  margin-right: 3px;
+  padding: 3px 7px 4px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #e8f9ff;
+  background: linear-gradient(180deg, #24303b, #18212a);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom-width: 3px;
+  border-bottom-color: rgba(0, 0, 0, 0.5);
+  border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.kun-pc { font-size: 0.78rem; color: var(--ui-daempet); opacity: 1; }
+
+/* ---------- Paneler: pause, slut, settings og menuen ---------- */
+#pause, #slut, #indstillinger { --panel: 1; }
+.ui-panel, .menu-panel {
+  padding: 30px 36px 26px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01)), var(--ui-bg-staerk);
+  border: 1px solid var(--ui-kant);
+  border-radius: 20px;
+  box-shadow: var(--ui-skygge), 0 0 0 1px rgba(62, 232, 255, 0.05);
+  backdrop-filter: blur(10px);
+  animation: ui-panel-ind 0.4s var(--ui-fjeder);
+}
+.menu-panel { padding: 26px 30px 18px; }
+.ui-panel { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: min(760px, 94vw); }
+@keyframes ui-panel-ind { from { opacity: 0; transform: translateY(16px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+#pause p { color: #b9c3cc; }
+
+/* ---------- Resultatet ---------- */
+.resultat {
+  min-width: min(380px, 90vw);
+  margin-top: 10px;
+  font-size: 1rem;
+  border-collapse: separate;
+  border-spacing: 0 4px;
+}
+.resultat td {
+  padding: 10px 16px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.035);
+}
+.resultat td:first-child { border-radius: 9px 0 0 9px; color: #b9c3cc; letter-spacing: 0.04em; }
+.resultat td:last-child { border-radius: 0 9px 9px 0; color: #fff; font-variant-numeric: tabular-nums; font-size: 1.1rem; }
+.resultat tr { animation: ui-op 0.4s var(--ui-ease) both; }
+.resultat tr:nth-child(1) { animation-delay: 0.25s; }
+.resultat tr:nth-child(2) { animation-delay: 0.32s; }
+.resultat tr:nth-child(3) { animation-delay: 0.39s; }
+.resultat tr:nth-child(4) { animation-delay: 0.46s; }
+.resultat tr:nth-child(5) { animation-delay: 0.53s; }
+.resultat tr:nth-child(n+6) { animation-delay: 0.6s; }
+.resultat tr:hover td { background: rgba(62, 232, 255, 0.07); }
+
+.karakter {
+  position: relative;
+  width: 116px;
+  height: 116px;
+  border-radius: 28px;
+  font-size: 4.2rem;
+  font-weight: 900;
+  background: linear-gradient(160deg, #a2f6ff, var(--accent) 50%, #13a6c2);
+}
+/* Roterende lysring om karakteren */
+.karakter::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  z-index: -1;
+  border-radius: 32px;
+  background: conic-gradient(from var(--ui-vinkel, 0deg), transparent 0 60%, currentColor 80%, transparent 100%);
+  color: rgba(255, 255, 255, 0.6);
+  animation: ui-ring 3s linear infinite;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  padding: 2px;
+}
+@property --ui-vinkel { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes ui-ring { to { --ui-vinkel: 360deg; } }
+.karakter[data-k="S"] { background: linear-gradient(160deg, #fff1b0, #ffcc33 50%, #e59b00); }
+.karakter[data-k="A"] { background: linear-gradient(160deg, #ffc89a, #ff7a1a 50%, #d65200); }
+.karakter[data-k="C"], .karakter[data-k="D"] { background: linear-gradient(160deg, #b8c2cc, #8a96a3 50%, #5e6a76); }
+.karakter[data-k="C"]::before, .karakter[data-k="D"]::before { display: none; }
+
+.ny-rekord {
+  padding: 6px 16px;
+  font-size: 0.85rem;
+  color: #2a1d00;
+  background: linear-gradient(90deg, #ffe27a, #ffcc33);
+  border-radius: 999px;
+  box-shadow: 0 0 24px rgba(255, 204, 51, 0.55);
+}
+
+/* Konfetti ved ny rekord (ui.js) */
+.ui-konfetti {
+  position: fixed;
+  z-index: 11;
+  top: -12px;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  pointer-events: none;
+  animation: ui-konfetti var(--t, 2.4s) cubic-bezier(.25, .6, .5, 1) forwards;
+}
+@keyframes ui-konfetti {
+  to { transform: translate(var(--dx, 0), 105vh) rotate(var(--r, 540deg)); opacity: 0.2; }
+}
+
+/* ---------- Settings ---------- */
+.indst {
+  gap: 26px;
+  padding: 24px 28px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01)), var(--ui-bg-staerk);
+  border: 1px solid var(--ui-kant);
+  border-radius: 20px;
+  box-shadow: var(--ui-skygge);
+}
+.indst h3 { margin-top: 22px; }
+.indst label { margin-top: 14px; font-size: 0.9rem; color: #cfd8df; letter-spacing: 0.04em; }
+.indst output {
+  min-width: 3.2em;
+  padding: 1px 8px;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  background: rgba(62, 232, 255, 0.1);
+  border-radius: 6px;
+}
+
+/* Egne sliders: tynd skinne med farvet fyld (ui.js sætter --fyld) og et rundt håndtag */
+.indst input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 22px;
+  margin-top: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+.indst input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--accent) 0 var(--fyld, 50%), rgba(255, 255, 255, 0.1) var(--fyld, 50%));
+}
+.indst input[type="range"]::-moz-range-track { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); }
+.indst input[type="range"]::-moz-range-progress { height: 6px; border-radius: 6px; background: var(--accent); }
+.indst input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: #fff;
+  border: 0;
+  box-shadow: 0 0 0 4px rgba(62, 232, 255, 0.25), 0 2px 6px rgba(0, 0, 0, 0.4);
+  transition: transform 0.15s var(--ui-fjeder), box-shadow 0.15s;
+}
+.indst input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  border: 0;
+  box-shadow: 0 0 0 4px rgba(62, 232, 255, 0.25), 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.indst input[type="range"]:hover::-webkit-slider-thumb,
+.indst input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.18); box-shadow: 0 0 0 6px rgba(62, 232, 255, 0.3), 0 2px 8px rgba(0, 0, 0, 0.4); }
+.indst input[type="range"]:focus-visible { outline: 2px solid rgba(62, 232, 255, 0.5); outline-offset: 2px; border-radius: 6px; }
+
+/* Afkrydsning som en lille kontakt */
+.indst input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--ui-kant);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.indst input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  transition: transform 0.25s var(--ui-fjeder);
+}
+.indst input[type="checkbox"]:checked { background: var(--accent); }
+.indst input[type="checkbox"]:checked::after { transform: translateX(18px); }
+.indst input[type="checkbox"]:focus-visible { outline: 2px solid rgba(62, 232, 255, 0.5); outline-offset: 2px; }
+.indst .flueben { cursor: pointer; }
+
+.farver { gap: 10px; margin-top: 10px; }
+.farver button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s var(--ui-fjeder), box-shadow 0.2s;
+}
+.farver button:hover { transform: scale(1.12); }
+.farver button.valgt { border-color: #fff; transform: scale(1.12); box-shadow: 0 0 0 3px var(--nat), 0 0 0 5px var(--f), 0 0 16px var(--f); }
+
+.forhaand {
+  width: 230px;
+  height: 230px;
+  border: 1px solid var(--ui-kant);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.35);
+}
+.forhaand::after {
+  content: "PREVIEW";
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* ---------- Level-menuen ---------- */
+.level-kort {
+  border: 1px solid var(--ui-kant);
+  border-top: 1px solid var(--ui-kant);
+  border-radius: var(--ui-r-lille);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--lf) 9%, transparent), transparent 60%), rgba(10, 14, 20, 0.85);
+  overflow: hidden;
+  transition: transform 0.2s var(--ui-ease), border-color 0.2s, box-shadow 0.2s;
+}
+.level-kort::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: var(--lf);
+  box-shadow: 0 0 12px var(--lf);
+}
+.level-kort:hover, .level-kort:focus-visible {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--lf) 55%, transparent);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45), 0 0 18px color-mix(in srgb, var(--lf) 30%, transparent);
+}
+.level-kort:active { transform: translateY(-1px) scale(0.98); }
+.level-kort.valgt { border-color: var(--lf); box-shadow: 0 0 0 1px var(--lf), 0 0 22px color-mix(in srgb, var(--lf) 30%, transparent); }
+.level-kort.valgt::after {
+  padding: 2px 7px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.62rem;
+  color: var(--nat);
+  background: var(--lf);
+}
+.level-tip { margin-top: 10px; }
+
+/* ---------- HUD: ens glas-paneler ---------- */
+.ammo, .liv-boks, .parkour-boks, .vaaben-bar span, .kill, .portal-tekst {
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.ammo {
+  padding: 8px 18px 10px 20px;
+  background: linear-gradient(270deg, rgba(62, 232, 255, 0.12), transparent 70%), var(--ui-bg);
+  border: 1px solid var(--ui-kant);
+  border-right: 3px solid var(--accent);
+  border-radius: 12px 4px 4px 12px;
+}
+.ammo b { font-variant-numeric: tabular-nums; transition: color 0.2s; }
+.ammo.ui-skud b { animation: ui-skud 0.12s ease-out; }
+@keyframes ui-skud { 0% { transform: translateY(-2px) scale(0.92); } 100% { transform: none; } }
+.ammo.ui-lav { border-right-color: var(--gul); }
+.ammo.ui-lav b { color: var(--gul); }
+.ammo.tom { border-right-color: #ff5050; animation: ui-tom 0.9s ease-in-out infinite; }
+@keyframes ui-tom { 50% { box-shadow: 0 0 24px rgba(255, 60, 60, 0.45); } }
+.ammo small { font-size: 0.7rem; font-weight: 700; }
+.ammo small:not([hidden]) { animation: ui-blink 0.6s ease-in-out infinite alternate; }
+@keyframes ui-blink { to { opacity: 0.35; } }
+
+.liv-boks, .parkour-boks {
+  border: 1px solid var(--ui-kant);
+  border-left-width: 3px;
+  border-radius: 4px 12px 12px 4px;
+  background: var(--ui-bg);
+}
+.liv-boks { border-left-color: #ff3b3b; }
+.parkour-boks { border-left-color: #39ff88; }
+.liv-bar { height: 10px; background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4); }
+.liv-fyld { position: relative; border-radius: 6px; box-shadow: 0 0 10px rgba(255, 90, 60, 0.6); transition: width 0.35s var(--ui-ease); }
+.liv-fyld::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 50% 0;
+  border-radius: 6px 6px 0 0;
+  background: rgba(255, 255, 255, 0.25);
+}
+.liv-tal b { font-variant-numeric: tabular-nums; }
+
+.vaaben-bar { gap: 6px; }
+.vaaben-bar span {
+  padding: 7px 11px;
+  font-size: 0.74rem;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-kant);
+  border-radius: 9px;
+  border-bottom: 1px solid var(--ui-kant);
+  transition: transform 0.2s var(--ui-fjeder), background 0.2s, color 0.2s, border-color 0.2s;
+}
+.vaaben-bar span.valgt {
+  transform: translateY(-4px);
+  color: #fff;
+  border-color: rgba(62, 232, 255, 0.55);
+  background: linear-gradient(180deg, rgba(62, 232, 255, 0.22), rgba(62, 232, 255, 0.05)), var(--ui-bg-staerk);
+  box-shadow: 0 6px 18px rgba(62, 232, 255, 0.25);
+}
+.vaaben-bar kbd { padding: 0 5px 1px; border-bottom-width: 2px; }
+
+.kill { border-radius: 9px 3px 3px 9px; border: 1px solid var(--ui-kant); border-right: 3px solid #ff2a2a; background: var(--ui-bg); }
+.kill.hoved { border-right-color: var(--gul); }
+
+.portal-tekst { border-radius: 999px; padding: 9px 22px; border: 1px solid rgba(214, 170, 255, 0.4); }
+
+.mus-fejl { border-radius: 999px; padding: 11px 22px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); animation: ui-op 0.3s var(--ui-ease); }
+
+/* Sigtekornet "trækker sig sammen" kort når man rammer (ui.js) */
+#sigte { transition: transform 0.08s; }
+#sigte.ui-ram { animation: ui-ram 0.16s ease-out; }
+@keyframes ui-ram { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+
+/* Svag lys-puls i skærmkanten ved kills (ui.js) */
+.ui-kant-puls {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: inset 0 0 80px rgba(62, 232, 255, 0.35);
+}
+.ui-kant-puls.vis { animation: ui-kant-puls 0.45s ease-out; }
+.ui-kant-puls.guld { box-shadow: inset 0 0 90px rgba(255, 204, 51, 0.38); }
+@keyframes ui-kant-puls { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Hitmarker lidt skarpere */
+.traefmarker::before, .traefmarker::after { filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8)); }
+
+/* Nedtælling: ring der lukker sig om tallet */
+.nedtaelling { font-weight: 900; letter-spacing: 0.04em; }
+
+/* ---------- Scrollbar i menuerne ---------- */
+.skaerm::-webkit-scrollbar { width: 10px; }
+.skaerm::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+
+/* ---------- Mindre bevægelse, hvis man har bedt om det ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .skaerm, .skaerm > *, h1, .ui-panel, .menu-panel, .resultat tr, .karakter::before,
+  .ammo.tom, .ammo small, #sigte.ui-ram, .ui-kant-puls.vis, .ui-konfetti { animation: none !important; }
+  .knap::after { display: none; }
+}

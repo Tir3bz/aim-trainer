@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aim Trainer 3D</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+  <!-- Her tegnes 3D-verdenen -->
+  <div id="verden"></div>
+
+  <!-- HUD: sigtekornet i midten og ammo nede i hjørnet. Tiden og træfferne står på den store tavle i rummet. -->
+  <div id="hud" class="hud" hidden>
+    <!-- Sigtekornet. Farve, længde, tykkelse og afstand sættes i Settings. -->
+    <div class="sigte" id="sigte">
+      <span class="streg op"></span><span class="streg ned"></span>
+      <span class="streg venstre"></span><span class="streg hoejre"></span>
+      <span class="prik"></span>
+    </div>
+    <div class="traefmarker" id="traefmarker"></div>
+    <div class="besked" id="besked"></div>
+    <div class="streak" id="streak"></div>
+    <div class="nedtaelling" id="nedtaelling"></div>
+    <div class="portal-tekst" id="portalTekst" hidden>Walk into the portal at the front of the bridge</div>
+
+    <!-- Kill feed oppe til højre og skadetal over zombierne -->
+    <div class="kill-feed" id="killFeed"></div>
+    <div class="skade-tal-lag" id="skadeTalLag"></div>
+
+    <!-- Våbnene man kan skifte mellem med tasterne (zombie og free aim) -->
+    <div class="vaaben-bar" id="vaabenBar"></div>
+
+    <!-- Tid og checkpoints (parkour) -->
+    <div class="parkour-boks" id="parkourBoks">
+      <b id="parkourTid">0:00.0</b>
+      <span id="parkourInfo">CHECKPOINT 0/3</span>
+    </div>
+
+    <!-- Liv og bølge (zombie) -->
+    <div class="liv-boks" id="livBoks">
+      <div class="liv-bar"><div class="liv-fyld" id="livFyld"></div></div>
+      <span class="liv-tal"><b id="livTal">100</b> HP</span>
+      <span class="zombie-info" id="zombieInfo">WAVE 1</span>
+    </div>
+
+    <div class="ammo">
+      <b id="ammo">30</b><span id="magasin">/ 30</span>
+      <small id="reloadTekst" hidden>RELOADING</small>
+    </div>
+  </div>
+
+  <!-- Skærm 1: startmenuen. Vælg en af de fire modes. -->
+  <section id="start" class="skaerm">
+    <h1>Aim Trainer</h1>
+    <p class="undertitel">Pick a mode</p>
+    <div class="modes">
+      <button class="mode" data-tilstand="challenge" style="--mf: #ff7a1a">
+        <span class="mode-navn">Challenge</span>
+        <span class="mode-tekst">Stand on the bridge and hit the spheres. Hit 10 to open a portal to level 2. Press 3 for a katana.</span>
+        <span class="mode-rekord">Best: <b id="startRekord">0</b> hits</span>
+      </button>
+      <button class="mode" data-tilstand="zombie" style="--mf: #ff2a2a">
+        <span class="mode-navn">Zombie</span>
+        <span class="mode-tekst">Zombies come for you in a big arena. Survive as many waves as you can.</span>
+        <span class="mode-rekord">Best: wave <b id="zombieRekord">0</b></span>
+      </button>
+      <button class="mode" data-tilstand="fri" style="--mf: #3ee8ff">
+        <span class="mode-navn">Free Aim</span>
+        <span class="mode-tekst">No timer. Try all 7 weapons: AK-47, pistol, katana, revolver, sniper, shotgun and SMG.</span>
+        <span class="mode-rekord">Switch with 1–8 or the mouse wheel</span>
+      </button>
+      <button class="mode" data-tilstand="parkour" style="--mf: #39ff88">
+        <span class="mode-navn">Parkour</span>
+        <span class="mode-tekst">Jump from the bridge over the platforms and reach the gold gate. 5 knives, press F to inspect.</span>
+        <span class="mode-rekord">Best: <b id="parkourRekord">–</b></span>
+      </button>
+    </div>
+    <ul class="taster">
+      <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</li>
+      <li><kbd>Shift</kbd> walk and aim better</li>
+      <li><kbd>Space</kbd> jump</li>
+      <li><kbd>Click</kbd> shoot</li>
+      <li><kbd>Right-click</kbd> zoom (sniper)</li>
+      <li><kbd>1</kbd>–<kbd>8</kbd> or wheel: switch weapon</li>
+      <li><kbd>3</kbd> katana (run faster)</li>
+      <li><kbd>F</kbd> inspect weapon</li>
+      <li><kbd>R</kbd> reload</li>
+      <li><kbd>L</kbd> fullscreen</li>
+      <li><kbd>M</kbd> menu: levels and modes</li>
+      <li><kbd>Esc</kbd> pause</li>
+    </ul>
+    <div class="knapper">
+      <button class="knap knap-lille" data-indstillinger>Settings</button>
+    </div>
+    <p class="kun-pc">You need a keyboard and a mouse to play. Tip: stand still when you shoot.</p>
+  </section>
+
+  <!-- Skærm 2: pause (når man trykker Esc) -->
+  <section id="pause" class="skaerm" hidden>
+    <h2>Paused</h2>
+    <p>Press <kbd>L</kbd> or Continue to go back in.</p>
+    <div class="knapper">
+      <button class="knap" id="fortsaetKnap">Continue</button>
+      <button class="knap knap-lille" data-indstillinger>Settings</button>
+      <button class="knap knap-lille" id="stopKnap">End round</button>
+    </div>
+  </section>
+
+  <!-- Menuen (tryk M mens man spiller) -->
+  <section id="levelMenu" class="skaerm" hidden>
+    <div class="menu-panel">
+      <h2>Menu</h2>
+      <p class="menu-nu">Playing: <b id="menuNu">Challenge</b></p>
+      <h3>Challenge levels</h3>
+      <div class="level-kort-liste" id="levelKort"></div>
+      <h3>Other modes</h3>
+      <div class="level-kort-liste mode-liste" id="modeKort"></div>
+      <div class="knapper">
+        <button class="knap knap-lille" id="levelTilbageKnap">Back to game</button>
+        <button class="knap knap-lille" data-indstillinger>Settings</button>
+        <button class="knap knap-lille" id="menuSlutKnap">End round</button>
+      </div>
+      <p class="level-tip">Press <kbd>M</kbd> to close. A new mode starts a new round.</p>
+    </div>
+  </section>
+
+  <!-- Skærm 3: resultat -->
+  <section id="slut" class="skaerm" hidden>
+    <h2 id="slutTitel">Time's up!</h2>
+    <div class="karakter" id="karakter">S</div>
+    <p class="ny-rekord" id="nyRekord" hidden>New best!</p>
+    <!-- Rækkerne laves af spillet, alt efter hvilken mode man spillede -->
+    <table class="resultat"><tbody id="resultatRaekker"></tbody></table>
+    <div class="knapper">
+      <button class="knap" id="igenKnap">Play again</button>
+      <button class="knap knap-lille" id="menuKnap">Menu</button>
+      <button class="knap knap-lille" data-indstillinger>Settings</button>
+    </div>
+  </section>
+
+  <!-- Skærm 4: indstillinger. Gemmes i browseren, så de huskes til næste gang. -->
+  <section id="indstillinger" class="skaerm" hidden>
+    <h2>Settings</h2>
+    <div class="indst">
+      <div class="indst-kolonne">
+        <label>Sensitivity <output id="sensVis"></output>
+          <input type="range" id="sens" min="0.05" max="2" step="0.01">
+        </label>
+        <label>Volume <output id="lydVis"></output>
+          <input type="range" id="lyd" min="0" max="100" step="5">
+        </label>
+        <label>Music <output id="musikVis"></output>
+          <input type="range" id="musik" min="0" max="100" step="5">
+        </label>
+        <label>Effects <output id="effekterVis"></output>
+          <input type="range" id="effekter" min="0" max="100" step="5">
+        </label>
+        <label>Menu sounds <output id="uiLydVis"></output>
+          <input type="range" id="uiLyd" min="0" max="100" step="5">
+        </label>
+        <h3>Graphics</h3>
+        <div class="valg-raekke" id="grafikValg">
+          <button data-grafik="hoej">High</button>
+          <button data-grafik="lav">Low (faster)</button>
+        </div>
+
+        <h3>Crosshair</h3>
+        <div class="farver" id="farver">
+          <button data-farve="#3ee8ff" style="--f:#3ee8ff" aria-label="Cyan"></button>
+          <button data-farve="#ffcc33" style="--f:#ffcc33" aria-label="Yellow"></button>
+          <button data-farve="#39ff88" style="--f:#39ff88" aria-label="Green"></button>
+          <button data-farve="#ff5ad1" style="--f:#ff5ad1" aria-label="Pink"></button>
+          <button data-farve="#ffffff" style="--f:#ffffff" aria-label="White"></button>
+          <button data-farve="#ff4040" style="--f:#ff4040" aria-label="Red"></button>
+        </div>
+        <label>Length <output id="laengdeVis"></output>
+          <input type="range" id="laengde" min="0" max="20" step="1">
+        </label>
+        <label>Thickness <output id="tykVis"></output>
+          <input type="range" id="tyk" min="1" max="6" step="1">
+        </label>
+        <label>Gap <output id="gapVis"></output>
+          <input type="range" id="gap" min="0" max="16" step="1">
+        </label>
+        <label class="flueben"><input type="checkbox" id="prik"> Center dot</label>
+        <label class="flueben"><input type="checkbox" id="spredVis"> Show movement spread</label>
+      </div>
+
+      <!-- Sådan ser sigtekornet ud -->
+      <div class="forhaand" aria-hidden="true">
+        <div class="sigte">
+          <span class="streg op"></span><span class="streg ned"></span>
+          <span class="streg venstre"></span><span class="streg hoejre"></span>
+          <span class="prik"></span>
+        </div>
+      </div>
+    </div>
+    <button class="knap" id="tilbageKnap">Back</button>
+  </section>
+
+  <!-- Vises hvis browseren ikke ville fange musen -->
+  <p class="mus-fejl" id="musFejl" hidden>The mouse could not be locked. Click the button again.</p>
+
+  <!-- Snipersigtet (når man holder højre museknap nede) -->
+  <div class="kikkert" id="kikkert" aria-hidden="true"></div>
+  <!-- Rød kant når en zombie slår en -->
+  <div class="skade-blink" id="skadeBlink"></div>
+
+  <!-- Lilla blink når man går gennem portalen -->
+  <div class="portal-blink" id="portalBlink"></div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="billeder/manden.js"></script>
+  <script src="spil.js"></script>
+  <script src="vaaben.js"></script>
+  <script src="katana.js"></script>
+  <script src="billeder/tiger.js"></script>
+  <script src="banan.js"></script>
+  <script src="m4.js"></script>
+  <script src="level4.js"></script>
+  <script src="levelmenu.js"></script>
+  <script src="zombie.js"></script>
+  <script src="friaim.js"></script>
+  <script src="billeder/perle.js"></script>
+  <script src="billeder/perle2.js"></script>
+  <script src="haender.js"></script>
+  <script src="knive.js"></script>
+  <script src="parkour.js"></script>
+  <script src="detaljer.js"></script>
+  <script src="billeder/story.js"></script>
+  <script src="billeder/broel.js"></script>
+  <script src="orb.js"></script>
+  <script src="story.js"></script>
+  <script src="storybevaegelse.js"></script>
+  <script src="grafik.js"></script>
+  <script src="partikler.js"></script>
+  <script src="lyd.js"></script>
+  <script src="sigte.js"></script>
+  <script src="menueffekter.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>
